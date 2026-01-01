@@ -408,63 +408,49 @@ class FileProcessorApp:
 
 
 
-
-
-
-
-
     def split_item(self):
         selected_text = self.text_widget_left.get(tk.SEL_FIRST, tk.SEL_LAST)
-        selected_item = self.treeview1.selection()
-        
+        selected_item = self.treeview1.selection()  # or self.treeview2.selection()
+
         if selected_item:
-            # Get the full path of the selected item
-            path = self.get_selected_item_path(selected_item[0])
-            
-            # Traverse the dictionary to the selected item
-            current_dict = self.data1[self.file_name_1]
-            for key in path[:-1]:
-                current_dict = current_dict[key]
-            
-            item_key = path[-1]
-            item_value = current_dict[item_key]
+            treeview = self.treeview1  # Assuming you are working with treeview1 for now
+            item_id = selected_item[0]
+            item_text = treeview.item(item_id, 'text')
+            item_values = treeview.item(item_id, 'values')
 
-            if selected_text in item_value:
-                split_values = item_value.split(selected_text)
+            # Check if selected text is in item_values
+            if selected_text in str(item_values) or selected_text in str(item_text):
+                # Determine the correct level of nesting based on item_id
+                keys = self.get_selected_item_path(item_id)
+                length = len(keys)
                 
-                # Insert split values back into the dictionary and renumber subsequent items
-                insert_index = int(item_key)
-                length = len(current_dict)
-                
-                for i in range(length, insert_index, -1):
-                    current_dict[str(i + 1)] = current_dict.pop(str(i))
-                
-                current_dict[str(insert_index)] = split_values[0]
-                current_dict[str(insert_index + 1)] = split_values[1]
+                # Check which layer we are at
+                if length == 2:  # 2nd layer (Chapters)
+                    target_dict = self.data1[self.file_name_1][keys[0]]
+                elif length == 3:  # 3rd layer (Paragraphs)
+                    target_dict = self.data1[self.file_name_1][keys[0]][keys[1]]
+                elif length == 4:  # 4th layer (Sentences)
+                    target_dict = self.data1[self.file_name_1][keys[0]][keys[1]][keys[2]]
+                else:
+                    print("Invalid selection layer")
+                    return
 
-            # Clear and repopulate the TreeView to reflect the updated dictionary
-            self.clear_treeview(self.treeview1)
-            self.populate_treeview(self.treeview1, '', self.data1)
+                # Perform the split operation
+                index = list(target_dict.keys()).index(item_text)
+                split_list = target_dict[item_text].split(selected_text)
 
-            # Refresh the text widget to reflect changes
-            self.populate_text_editor(self.text_widget_left, self.data1)
+                # Adjust the indices in the target_dict
+                split_dict = {index + 1: split_list[0], index + 2: split_list[1]}
+                for i in range(len(target_dict) + 1, index + 2, -1):
+                    target_dict[i] = target_dict[i - 1]
 
-    def get_selected_item_path(self, item):
-        path = []
-        while item:
-            path.insert(0, self.treeview1.item(item, 'text'))
-            item = self.treeview1.parent(item)
-        return path
+                target_dict.update(split_dict)
 
-    def clear_treeview(self, treeview):
-        for item in treeview.get_children():
-            treeview.delete(item)
-
-    def populate_treeview(self, treeview, parent, dictionary):
-        for key, value in dictionary.items():
-            node = treeview.insert(parent, 'end', text=key, values=(value,))
-            if isinstance(value, dict):
-                self.populate_treeview(treeview, node, value)
+                # Clear and repopulate the treeview
+                self.clear_treeview(treeview)
+                self.populate_treeview(treeview, '', self.data1)
+            else:
+                print("Selected text not found in item")
 
 
     def delete_item(self):
@@ -605,6 +591,13 @@ class FileProcessorApp:
 
         
     def paragraph_cut_2(self):
+
+        for chapter, text in self.data1[self.file_name_1].items():
+            self.data2[self.file_name_2][chapter] = self.paragraph_to_dict(text)
+            #print(len(self.data1["Book"].item))
+
+        self.clear_treeview(self.treeview1)
+        self.populate_treeview(self.treeview1, '', self.data1)
         file_path = self.secondary_file_path.get()
         if file_path:
             with open(file_path, 'r') as file:
@@ -626,6 +619,7 @@ class FileProcessorApp:
    
 
         file_path = self.primary_file_path.get()
+        print("Hello World")
         if file_path:
             with open(file_path, 'r') as file:
                 content = file.read()
