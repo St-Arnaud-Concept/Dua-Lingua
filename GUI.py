@@ -253,9 +253,27 @@ class FileProcessorApp:
                                                 command=lambda: self.translate_text(self.right_text, self.right_lang_var))
         self.right_translate_button.pack(padx=5, pady=0)
 
+ 
+        self.treeview1.bind("<<TreeviewSelect>>", self.on_treeview_select)
 
 
 
+
+
+
+
+
+ 
+
+    def get_selected_item_path(self, item):
+        path = []
+        while item:
+            path.insert(0, self.treeview1.item(item, 'text'))
+            
+            item = self.treeview1.parent(item)
+            print(type(path))
+            print(path)
+        return path
 
 
 
@@ -273,15 +291,10 @@ class FileProcessorApp:
     def on_treeview_select(self, event):
         # Call populate_text_editor with a text_widget and a sample dictionary
         self.populate_text_editor(self.text_widget_left, {'sample_key': 'sample_value'})
-
-
-
-
-
-
-
-
-
+        selected_item = self.treeview1.selection()
+        if selected_item:
+            path = self.get_selected_item_path(selected_item[0])
+            print("Selected path:", path)
 
     def populate_text_editor(self, text_widget, dictionary_content):
         text_widget.delete('1.0', tk.END)  # Clear previous content
@@ -401,83 +414,58 @@ class FileProcessorApp:
 
 
     def split_item(self):
- 
         selected_text = self.text_widget_left.get(tk.SEL_FIRST, tk.SEL_LAST)
-        selected_item = self.treeview1.selection()# or self.treeview2.selection()
-        print(selected_item[-1])
+        selected_item = self.treeview1.selection()
         
         if selected_item:
-            # Get the selected Treeview and item
-            treeview = self.treeview1# if selected_item[0] in self.treeview1.get_children() else self.treeview2
-            item_id = selected_item[0]
-
-            # Logic to split item
-            item_text = treeview.item(item_id, 'text')
-            item_values = treeview.item(item_id, 'values')
-
-
+            # Get the full path of the selected item
+            path = self.get_selected_item_path(selected_item[0])
             
-            #the index of the selection
-
-            # Implement your split logic here
+            # Traverse the dictionary to the selected item
+            current_dict = self.data1[self.file_name_1]
+            for key in path[:-1]:
+                current_dict = current_dict[key]
             
-            if selected_text in str(item_values):
+            item_key = path[-1]
+            item_value = current_dict[item_key]
+
+            if selected_text in item_value:
+                split_values = item_value.split(selected_text)
                 
-                if selected_text == "," :
-                    print("Good")
-
+                # Insert split values back into the dictionary and renumber subsequent items
+                insert_index = int(item_key)
+                length = len(current_dict)
                 
+                for i in range(length, insert_index, -1):
+                    current_dict[str(i + 1)] = current_dict.pop(str(i))
                 
-                #to save the address of the item that is split because we'll add +1 from there
-                
-                keys = list(self.data1[self.file_name_1].keys())
-                #keys = list(item_text)
-                length = len(keys)
-                index = keys.index(item_text)
-                
+                current_dict[str(insert_index)] = split_values[0]
+                current_dict[str(insert_index + 1)] = split_values[1]
 
-                
+            # Clear and repopulate the TreeView to reflect the updated dictionary
+            self.clear_treeview(self.treeview1)
+            self.populate_treeview(self.treeview1, '', self.data1)
 
-                split_list = self.data1[self.file_name_1][item_text].split(selected_text)
-                split_dict = {index +1: split_list[0], index +2 :  split_list[1]}
+            # Refresh the text widget to reflect changes
+            self.populate_text_editor(self.text_widget_left, self.data1)
 
+    def get_selected_item_path(self, item):
+        path = []
+        while item:
+            path.insert(0, self.treeview1.item(item, 'text'))
+            item = self.treeview1.parent(item)
+        return path
 
-                for i in range(length+1, index + 2, -1 ):
-                    print(i)
-                    self.data1[self.file_name_1][i] = self.data1[self.file_name_1][i-1]
+    def clear_treeview(self, treeview):
+        for item in treeview.get_children():
+            treeview.delete(item)
 
+    def populate_treeview(self, treeview, parent, dictionary):
+        for key, value in dictionary.items():
+            node = treeview.insert(parent, 'end', text=key, values=(value,))
+            if isinstance(value, dict):
+                self.populate_treeview(treeview, node, value)
 
-                
-
-                self.data1[self.file_name_1].update(split_dict)
-                self.clear_treeview(self.treeview1)
-                self.populate_treeview(self.treeview1, '', self.data1)
-
-            elif selected_text in str(item_text):
-                
-                if selected_text == "," :
-                    print("Good")
-
-                
-                
-                #to save the address of the item that is split because we'll add +1 from there
-                
-                keys = list(self.data1[self.file_name_1][chapter].keys())
-                #keys = list(item_text)
-                length = len(keys)
-                print(len(keys))
-                index = keys.index(item_text)
-
-            
-            
-
-            else:
-                print("Not in selected tree selection") 
-                print(selected_text)
-                print(item_values)
-                print(type(item_values))
-
-            #print(f"Split item: {item_text} with values: {item_values}")
 
     def delete_item(self):
         selected_item = self.treeview1.selection()
@@ -551,9 +539,14 @@ class FileProcessorApp:
                 content = content.strip()
                 chapters = re.split(r'\n\n\n', content)
                 tree_format = enumerate(chapters, start=1)
-                
+                                
+                #tree_format = {str(index): value for index, value in enumerate(chapters, start=1)}
+
                 #self.data1 = dict(tree_format)
-                self.data1 = { self.file_name_1 : dict(tree_format)}
+                self.data1 = {self.file_name_1 : dict(tree_format)}
+
+                #my_dict = {str(index): value for index, value in enumerate(my_list)}
+
                 #self.data1[self.file_name_1].append(len(self.data1[self.file_name_1].values()))
                 #sub_dict = self.data1.get(self.file_name_1,{})
                 #len_sub_dict = len(sub_dict)
