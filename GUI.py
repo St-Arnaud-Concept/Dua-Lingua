@@ -7,6 +7,8 @@ from tkinter import scrolledtext
 from googletrans import Translator
 
 from docx import Document
+from docx.shared import Pt  # This imports Pt to set font size in points
+
 
 
 
@@ -144,15 +146,15 @@ class FileProcessorApp:
         editor_frame.pack(pady=0, padx=0, fill="none", expand=False)
 
         # Create left and right font selection frames
-        left_frame = tk.Frame(editor_frame)
-        right_frame = tk.Frame(editor_frame)
+        left_font = tk.Frame(editor_frame)
+        right_font = tk.Frame(editor_frame)
 
-        left_frame.pack(side="left", padx=0)
-        right_frame.pack(side="right", padx=0)
+        left_font.pack(side="left", padx=0)
+        right_font.pack(side="right", padx=0)
 
         # Add font selection widgets to both frames
-        self.create_font_selection_widget(left_frame)
-        self.create_font_selection_widget(right_frame)
+        self.left_font = self.create_font_selection_widget(left_font)
+        self.right_font = self.create_font_selection_widget(right_font)
 
 
 
@@ -2034,151 +2036,113 @@ class FileProcessorApp:
 
     def create_font_selection_widget(self, parent_frame):
         # Font size selection
-        #size_label = tk.Label(parent_frame, text="Font Size:")
-        #size_label.pack(anchor="w")
-
-        self.font_size = ttk.Combobox(parent_frame, values=[8, 10, 12, 14, 16, 18, 20, 22, 24])
-        self.font_size.current(2)  # Default size 12
-        self.font_size.pack()
+        font_size = ttk.Combobox(parent_frame, values=[8, 10, 12, 14, 16, 18, 20, 22, 24])
+        font_size.current(2)  # Default size 12
+        font_size.pack()
 
         # Font family selection
-        #font_label = tk.Label(parent_frame, text="Font Family:")
-        #font_label.pack(anchor="w")
-
         available_fonts = list(font.families())
-
-
-        default_font = "Arial" if "Arial" in available_fonts else available_fonts[0]  # Use the first font if Arial is not found
-
-        self.font_family = ttk.Combobox(parent_frame, values=available_fonts)
-
-
-        self.font_family.current(available_fonts.index(default_font))
-
-        self.font_family.pack()
+        default_font = "Arial" if "Arial" in available_fonts else available_fonts[0]
+        font_family = ttk.Combobox(parent_frame, values=available_fonts)
+        font_family.current(available_fonts.index(default_font))
+        font_family.pack()
 
         # Font style options
-        #style_label = tk.Label(parent_frame, text="Font Style:")
-        #style_label.pack(anchor="w")
-
-        self.bold_var = tk.IntVar()
-        bold_check = tk.Checkbutton(parent_frame, text="Bold", variable=self.bold_var)
+        bold_var = tk.IntVar()
+        bold_check = tk.Checkbutton(parent_frame, text="Bold", variable=bold_var)
         bold_check.pack(anchor="w")
 
-        self.italic_var = tk.IntVar()
-        italic_check = tk.Checkbutton(parent_frame, text="Italic", variable=self.italic_var)
+        italic_var = tk.IntVar()
+        italic_check = tk.Checkbutton(parent_frame, text="Italic", variable=italic_var)
         italic_check.pack(anchor="w")
 
-        #self.underline_var = tk.IntVar()
-        #underline_check = tk.Checkbutton(parent_frame, text="Underline", variable=self.underline_var)
-        #underline_check.pack(anchor="w")
-
-        #self.strikethrough_var = tk.IntVar()
-        #strikethrough_check = tk.Checkbutton(parent_frame, text="Strikethrough", variable=self.strikethrough_var)
-        #strikethrough_check.pack(anchor="w")
-
-        # Example text label to show the selected style
-        #self.example_label = tk.Label(parent_frame, text="Example Text", font=("Arial", 12))
-        #self.example_label.pack(pady=10)
-
-        # Apply button
-        #apply_button = tk.Button(parent_frame, text="Apply", command=self.apply_font_style)
-        #apply_button.pack(pady=5)
-
-    def apply_font_style(self):
-        # Retrieve selected font settings
-        selected_font_size = int(self.font_size.get())
-        selected_font_family = self.font_family.get()
-        bold = 'bold' if self.bold_var.get() else 'normal'
-        italic = 'italic' if self.italic_var.get() else ''
-        underline = 1 if self.underline_var.get() else 0
-        strikethrough = 1 if self.strikethrough_var.get() else 0
-
-        # Create the new font and apply it to the example label
-        selected_font = font.Font(family=selected_font_family, size=selected_font_size, weight=bold, slant=italic,              underline=underline, overstrike=strikethrough)
-        self.example_label.config(font=selected_font)
-
-        # Rest of your widget initialization here
+        # Return the widgets as a dictionary
+        return {
+            "font_size": font_size,
+            "font_family": font_family,
+            "bold_var": bold_var,
+            "italic_var": italic_var
+        }
 
     def save_parallel_corpus(self):
-        # Open a dialog for the user to select where to save the document
-        file_path = filedialog.asksaveasfilename(defaultextension=".docx", filetypes=[("Word Documents", "*.docx")])
-        
-        if not file_path:
-            return  # If the user cancels, do nothing
+        # Retrieve font settings from the left and right font widgets
+        left_font_size = int(self.left_font['font_size'].get())
+        left_font_family = self.left_font['font_family'].get()
+        left_bold = 'bold' if self.left_font['bold_var'].get() else 'normal'
+        left_italic = 'italic' if self.left_font['italic_var'].get() else ''
 
-        # Create a new Document
+        right_font_size = int(self.right_font['font_size'].get())
+        right_font_family = self.right_font['font_family'].get()
+        right_bold = 'bold' if self.right_font['bold_var'].get() else 'normal'
+        right_italic = 'italic' if self.right_font['italic_var'].get() else ''
+
+        # Create a new Word document
         doc = Document()
 
-        # Iterate through the 4-layer dictionaries: self.data1 and self.data2
-        for title1, title2 in zip(self.data1.keys(), self.data2.keys()):
-            # Add title
-            p1 = doc.add_paragraph()
-            p2 = doc.add_paragraph()
+        # Function to apply font settings to a paragraph
+        def apply_font_style(paragraph, font_size, font_family, bold, italic):
+            run = paragraph.runs[0]  # Get the first run in the paragraph
+            run.font.size = Pt(font_size)
+            run.font.name = font_family
+            run.bold = True if bold == 'bold' else False
+            run.italic = True if italic == 'italic' else False
 
-            # Apply font styles to the titles
-            self.apply_font_to_paragraph(p1, title1, left=True)
-            self.apply_font_to_paragraph(p2, title2, left=False)
+        # Function to recursively iterate over 4-layered dictionaries and add to doc
+        def add_parallel_content(doc, dict1, dict2, layer=3):
+            if isinstance(dict1, dict) and isinstance(dict2, dict):
+                for key in dict1:
+                    if key in dict2:
+                        #print(key)
+                        # Apply styles to all layers
 
-            for chapter1, chapter2 in zip(self.data1[title1].keys(), self.data2[title2].keys()):
-                p1 = doc.add_paragraph()
-                p2 = doc.add_paragraph()
+                        if layer == 0:  # Title level
+                            left_heading = doc.add_heading(f"Left: {dict1[key]}", level=1)
+                            right_heading = doc.add_heading(f"Right: {dict2[key]}", level=1)
+                            apply_font_style(left_heading, left_font_size, left_font_family, left_bold, left_italic)
+                            apply_font_style(right_heading, right_font_size, right_font_family, right_bold, right_italic)
 
-                # Apply font styles to the chapters
-                self.apply_font_to_paragraph(p1, chapter1, left=True)
-                self.apply_font_to_paragraph(p2, chapter2, left=False)
+                        elif layer == 1:  # Chapter level
+                            left_heading = doc.add_heading(f"Left: {dict1[key]}", level=2)
+                            right_heading = doc.add_heading(f"Right: {dict2[key]}", level=2)
+                            apply_font_style(left_heading, left_font_size, left_font_family, left_bold, left_italic)
+                            apply_font_style(right_heading, right_font_size, right_font_family, right_bold, right_italic)
+                        elif layer == 2:  # Paragraph level
+                            left_paragraph = doc.add_paragraph(f"Left: {dict1[key]}")
+                            right_paragraph = doc.add_paragraph(f"Right: {dict2[key]}")
+                            apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                            apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
-                for paragraph1, paragraph2 in zip(self.data1[title1][chapter1].keys(), self.data2[title2][chapter2].keys()):
-                    p1 = doc.add_paragraph()
-                    p2 = doc.add_paragraph()
+                        elif layer == 3:  # Sentence level
+                            left_paragraph = doc.add_paragraph(f"Left: {dict1[key]}")
+                            right_paragraph = doc.add_paragraph(f"Right: {dict2[key]}")
+                            apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                            apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
-                    # Apply font styles to the paragraphs
-                    self.apply_font_to_paragraph(p1, paragraph1, left=True)
-                    self.apply_font_to_paragraph(p2, paragraph2, left=False)
+                        if isinstance(dict1[key], dict) and isinstance(dict2[key], dict):
+                            add_parallel_content(doc, dict1[key], dict2[key], layer + 1)
 
-                    for line1, line2 in zip(self.data1[title1][chapter1][paragraph1], self.data2[title2][chapter2][paragraph2]):
-                        p1 = doc.add_paragraph()
-                        p2 = doc.add_paragraph()
 
-                        # Apply font styles to the lines
-                        self.apply_font_to_paragraph(p1, line1, left=True)
-                        self.apply_font_to_paragraph(p2, line2, left=False)
 
-        # Save the document
-        doc.save(file_path)
 
-    def apply_font_to_paragraph(self, paragraph, text, left=True):
-        pass
-        """
-        This function applies the selected font style from the font widget to a paragraph.
-        It retrieves font settings from the left widget if 'left=True', and from the right widget if 'left=False'.
-        
-        if left:
-            # Get left widget's selected font options
-            selected_font_size = int(self.left_font_size.get())
-            selected_font_family = self.left_font_family.get()
-            bold = True if self.left_bold_var.get() else False
-            italic = True if self.left_italic_var.get() else False
-            underline = True if self.left_underline_var.get() else False
-            strikethrough = True if self.left_strikethrough_var.get() else False
-        else:
-            # Get right widget's selected font options
-            selected_font_size = int(self.right_font_size.get())
-            selected_font_family = self.right_font_family.get()
-            bold = True if self.right_bold_var.get() else False
-            italic = True if self.right_italic_var.get() else False
-            underline = True if self.right_underline_var.get() else False
-            strikethrough = True if self.right_strikethrough_var.get() else False
 
-        # Add text to the paragraph and apply styles
-        run = paragraph.add_run(text)
-        run.font.size = docx.shared.Pt(selected_font_size)  # Font size
-        run.font.name = selected_font_family                # Font family
-        run.bold = bold                                     # Bold
-        run.italic = italic                                 # Italic
-        run.underline = underline                           # Underline
-        run.strike = strikethrough                          # Strikethrough
-        """
+                        # Recur for the next layer
+                        #add_parallel_content(doc, dict1[key], dict2[key], layer + 1)
+                        #layer += 1
+
+        # Add content to the document
+        add_parallel_content(doc, self.data1, self.data2)
+
+        # Open a file dialog to save the document
+        file_path = filedialog.asksaveasfilename(
+            defaultextension=".docx",
+            filetypes=[("Word documents", "*.docx")],
+            title="Save Parallel Corpus"
+        )
+
+        # Save the document if a file path is selected
+        if file_path:
+            doc.save(file_path)
+            print(f"Document saved to {file_path}")
 
 
 
