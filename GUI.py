@@ -2031,7 +2031,7 @@ class FileProcessorApp:
         # Function to handle generate button action
         #file_path = filedialog.asksaveasfilename(title="Save Generated File")
         # Add your logic to generate file
-        self.save_parallel_corpus()
+        self.save_parallel_corpus(self.data1, self.data2)
 
 
     def create_font_selection_widget(self, parent_frame):
@@ -2064,7 +2064,7 @@ class FileProcessorApp:
             "italic_var": italic_var
         }
 
-    def save_parallel_corpus(self):
+    def save_parallel_corpus(self, dict1 , dict2):
         # Retrieve font settings from the left and right font widgets
         left_font_size = int(self.left_font['font_size'].get())
         left_font_family = self.left_font['font_family'].get()
@@ -2088,51 +2088,71 @@ class FileProcessorApp:
             run.italic = True if italic == 'italic' else False
 
         # Function to recursively iterate over 4-layered dictionaries and add to doc
-        def add_parallel_content(doc, dict1, dict2, layer=3):
-            if isinstance(dict1, dict) and isinstance(dict2, dict):
-                for key in dict1:
-                    if key in dict2:
-                        #print(key)
-                        # Apply styles to all layers
 
-                        if layer == 0:  # Title level
-                            left_heading = doc.add_heading(f"Left: {dict1[key]}", level=1)
-                            right_heading = doc.add_heading(f"Right: {dict2[key]}", level=1)
+        for key1, value1 in dict1.items():
+            if key1 in dict2:
+                value2 = dict2[key1]
+
+                # Handle the first layer (Title level)
+                left_heading = doc.add_heading(f"Left: {key1}", level=1)
+                right_heading = doc.add_heading(f"Right: {key1}", level=1)
+                apply_font_style(left_heading, left_font_size, left_font_family, left_bold, left_italic)
+                apply_font_style(right_heading, right_font_size, right_font_family, right_bold, right_italic)
+
+                # Handle the second layer (if applicable)
+                if isinstance(value1, dict) and isinstance(value2, dict):
+                    for key2, value3 in value1.items():
+                        if key2 in value2:
+                            value4 = value2[key2]
+
+                            left_heading = doc.add_heading(f"Left: {key2}", level=2)
+                            right_heading = doc.add_heading(f"Right: {key2}", level=2)
                             apply_font_style(left_heading, left_font_size, left_font_family, left_bold, left_italic)
                             apply_font_style(right_heading, right_font_size, right_font_family, right_bold, right_italic)
 
-                        elif layer == 1:  # Chapter level
-                            left_heading = doc.add_heading(f"Left: {dict1[key]}", level=2)
-                            right_heading = doc.add_heading(f"Right: {dict2[key]}", level=2)
-                            apply_font_style(left_heading, left_font_size, left_font_family, left_bold, left_italic)
-                            apply_font_style(right_heading, right_font_size, right_font_family, right_bold, right_italic)
-                        elif layer == 2:  # Paragraph level
-                            left_paragraph = doc.add_paragraph(f"Left: {dict1[key]}")
-                            right_paragraph = doc.add_paragraph(f"Right: {dict2[key]}")
-                            apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
-                            apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
+                            # Handle the third layer (if applicable)
+                            if isinstance(value3, dict) and isinstance(value4, dict):
+                                for key3, value5 in value3.items():
+                                    if key3 in value4:
+                                        value6 = value4[key3]
 
-                        elif layer == 3:  # Sentence level
-                            left_paragraph = doc.add_paragraph(f"Left: {dict1[key]}")
-                            right_paragraph = doc.add_paragraph(f"Right: {dict2[key]}")
-                            apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
-                            apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
+                                        left_paragraph = doc.add_paragraph(f"Left: {key3}")
+                                        right_paragraph = doc.add_paragraph(f"Right: {key3}")
+                                        apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                                        apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
-                        if isinstance(dict1[key], dict) and isinstance(dict2[key], dict):
-                            add_parallel_content(doc, dict1[key], dict2[key], layer + 1)
+                                        # Handle the fourth layer (if applicable)
+                                        if isinstance(value5, dict) and isinstance(value6, dict):
+                                            for key4, left_content in value5.items():
+                                                if key4 in value6:
+                                                    right_content = value6[key4]
 
+                                                    left_paragraph = doc.add_paragraph(f"Left: {left_content}")
+                                                    right_paragraph = doc.add_paragraph(f"Right: {right_content}")
+                                                    apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                                                    apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
+                                        else:
+                                            # If it's not a dict at layer 4, add the content directly
+                                            left_paragraph = doc.add_paragraph(f"Left: {value5}")
+                                            right_paragraph = doc.add_paragraph(f"Right: {value6}")
+                                            apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                                            apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
+                            else:
+                                # If it's not a dict at layer 3, add the content directly
+                                left_paragraph = doc.add_paragraph(f"Left: {value3}")
+                                right_paragraph = doc.add_paragraph(f"Right: {value4}")
+                                apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                                apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
+                else:
+                    # If it's not a dict at layer 2, add the content directly
+                    left_paragraph = doc.add_paragraph(f"Left: {value1}")
+                    right_paragraph = doc.add_paragraph(f"Right: {value2}")
+                    apply_font_style(left_paragraph, left_font_size, left_font_family, left_bold, left_italic)
+                    apply_font_style(right_paragraph, right_font_size, right_font_family, right_bold, right_italic)
 
-                        # Recur for the next layer
-                        #add_parallel_content(doc, dict1[key], dict2[key], layer + 1)
-                        #layer += 1
-
-        # Add content to the document
-        add_parallel_content(doc, self.data1, self.data2)
-
-        # Open a file dialog to save the document
         file_path = filedialog.asksaveasfilename(
             defaultextension=".docx",
             filetypes=[("Word documents", "*.docx")],
@@ -2143,6 +2163,7 @@ class FileProcessorApp:
         if file_path:
             doc.save(file_path)
             print(f"Document saved to {file_path}")
+
 
 
 
