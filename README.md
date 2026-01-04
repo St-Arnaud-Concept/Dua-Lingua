@@ -10,7 +10,22 @@ A Python-based tool for creating, editing, and managing parallel corpora for lin
 - **Translation Integration:** Integrated Google Translate for quick lookups and translation of segments.
 - **Formatting:** Adjustable font settings (size, family, bold, italic) for comfortable viewing.
 - **Export:** Save aligned parallel corpora to Word (.docx) documents.
-- **GUI:** Built with Tkinter for a responsive desktop interface.
+- **GUI:** Built with **CustomTkinter** for a modern and responsive desktop interface.
+
+## Installation
+
+1.  Clone the repository.
+2.  Install the required dependencies:
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+## Usage
+
+Run the application:
+```bash
+python app/Dua-Lingua/GUI.py
+```
 
 ## Evolution
 

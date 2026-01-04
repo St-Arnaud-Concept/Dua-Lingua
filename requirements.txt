@@ -1,0 +1,26 @@
+customtkinter
+googletrans==4.0.0-rc1
+python-docx
+pycountry
+PyPDF2
+mobi-python
+deep-translator
+pandas
+matplotlib
+lxml
+beautifulsoup4
+langdetect
+requests
+selenium
+wget
+darkdetect
+packaging
+httpx
+h2
+h11
+hstspreload
+rfc3986
+sniffio
+trio
+importlib-metadata; python_version < "3.8"
+typing-extensions; python_version < "3.8"
